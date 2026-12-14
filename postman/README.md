@@ -47,4 +47,4 @@ node postman/build-collection.js   # regenera MyAnimaLogUser.postman_collection.
 node postman/check-coverage.js     # debe reportar 0 faltantes y 0 sobrantes
 ```
 
-Ver también `docs/NOMBRE_Y_TELEFONO.md` para el detalle de los campos `fullName`/`phone` usados en los ejemplos de la carpeta 01.
+Ver también `docs/NOMBRE_Y_TELEFONO.md` para el detalle de los campos `fullName`/`phone` usados en los ejemplos de la carpeta 01, y `docs/CAMBIO_PASSWORD.md` para "POST Cambiar contraseña" (carpeta 00).

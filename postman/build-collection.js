@@ -167,6 +167,21 @@ const folders = [
         description: "Publica la llave publica RSA activa (JWKS) para validar los JWT. Publico, sin JWT.",
         tests: ["pm.test('Status 200', () => pm.response.to.have.status(200));"],
       },
+      {
+        name: "POST Cambiar contraseña",
+        method: "POST",
+        routePath: "/auth/change-password",
+        headers: [{ key: "Content-Type", value: "application/json" }],
+        auth: BEARER_ACCESS,
+        body: jsonBody({ currentPassword: "Secreta123!", newPassword: "NuevaSecreta456!" }),
+        description:
+          "Cambia la contraseña con sesion activa (pide la actual). Requiere `Authorization: Bearer` (override de carpeta, que es No Auth). Revoca TODOS los demas refresh tokens y envia correo de confirmacion.\n\nErrores: 401 `CURRENT_PASSWORD_INCORRECT`, 400 `PASSWORD_NOT_SET` (cuenta solo-Google), 400 nueva igual a la actual o politica invalida, 429 `TOO_MANY_ATTEMPTS` (mas de 5 intentos fallidos en 15 min). Ver docs/CAMBIO_PASSWORD.md.",
+        tests: ["pm.test('Status 200', () => pm.response.to.have.status(200));"],
+        examples: [
+          { name: "200 OK", status: 200, body: { message: "Password changed successfully" } },
+          { name: "401 CURRENT_PASSWORD_INCORRECT", status: 401, body: { error: "Current password is incorrect", code: "CURRENT_PASSWORD_INCORRECT", status: 401 } },
+        ],
+      },
     ],
     NOAUTH
   ),

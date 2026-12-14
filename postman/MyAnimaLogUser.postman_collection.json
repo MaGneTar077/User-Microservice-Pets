@@ -263,6 +263,88 @@
               }
             }
           ]
+        },
+        {
+          "name": "POST Cambiar contraseña",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{user_url}}/auth/change-password",
+              "host": [
+                "{{user_url}}"
+              ],
+              "path": [
+                "auth",
+                "change-password"
+              ]
+            },
+            "description": "Cambia la contraseña con sesion activa (pide la actual). Requiere `Authorization: Bearer` (override de carpeta, que es No Auth). Revoca TODOS los demas refresh tokens y envia correo de confirmacion.\n\nErrores: 401 `CURRENT_PASSWORD_INCORRECT`, 400 `PASSWORD_NOT_SET` (cuenta solo-Google), 400 nueva igual a la actual o politica invalida, 429 `TOO_MANY_ATTEMPTS` (mas de 5 intentos fallidos en 15 min). Ver docs/CAMBIO_PASSWORD.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"Secreta123!\",\n  \"newPassword\": \"NuevaSecreta456!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {},
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Password changed successfully\"\n}"
+            },
+            {
+              "name": "401 CURRENT_PASSWORD_INCORRECT",
+              "originalRequest": {},
+              "status": "Error",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Current password is incorrect\",\n  \"code\": \"CURRENT_PASSWORD_INCORRECT\",\n  \"status\": 401\n}"
+            }
+          ]
         }
       ],
       "auth": {

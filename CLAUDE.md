@@ -189,8 +189,18 @@ No usa el flujo redirect de Spring OAuth2 Client; implementa **verificación dir
 
 ### Recuperación de contraseña
 - `POST /auth/request-password-reset`: responde siempre el mismo mensaje genérico exista o no la cuenta (anti enumeration). Si el usuario es de Google, solo envía un correo informativo (no genera token). Si es local, borra tokens previos, genera un `UUID` válido 15 minutos, y envía el enlace (`{FRONTEND_URL}/reset-password?token=...`).
-- `POST /auth/reset-password`: valida token (existente, no usado, no expirado), rechaza si la nueva contraseña es igual a la actual, actualiza el password (hasheado), marca `emailVerified=true` (usar el enlace del correo prueba propiedad del email), borra todos los tokens del usuario y envía correo de confirmación.
+- `POST /auth/reset-password`: valida token (existente, no usado, no expirado), rechaza si la nueva contraseña es igual a la actual, actualiza el password (hasheado), marca `emailVerified=true` (usar el enlace del correo prueba propiedad del email), borra todos los tokens del usuario, **revoca todos sus refresh tokens** (`RefreshTokenService.revokeAllForUser`) y envía correo de confirmación.
 - `TokenCleanupJob` (`@Scheduled(cron="0 0 * * * *")`, cada hora) borra tokens de reset expirados.
+
+### Cambio de contraseña con sesión activa — `POST /auth/change-password`
+Distinto del reset (no requiere sesión): este endpoint **sí exige JWT** y pide la contraseña actual. `ChangePasswordService` (`application/services/ChangePasswordService.java`):
+- Cuenta sin password local (alta solo por Google) → 400 `PASSWORD_NOT_SET` (`PasswordNotSetException`), nunca crea una contraseña.
+- Límite de 5 intentos fallidos por usuario en 15 minutos (Redis, `auth:change-password:attempts:{userId}`, solo cuenta fallos de contraseña actual) → 429 `TOO_MANY_ATTEMPTS` (`TooManyPasswordAttemptsException`).
+- Contraseña actual incorrecta → 401 `CURRENT_PASSWORD_INCORRECT` (`CurrentPasswordIncorrectException`), mensaje uniforme.
+- Reaplica `PasswordPolicy` (misma que registro) y rechaza que la nueva sea igual a la actual (`InvalidUserDataException`, igual que el reset).
+- Al éxito: hashea y guarda, **revoca todos los demás refresh tokens** (`RefreshTokenService.revokeAllForUser`) y envía el mismo correo de confirmación que el reset. El access token actual sigue vivo hasta que expire naturalmente.
+- `/auth/change-password` está excluido de la lista pública de `/auth/**` tanto en `JwtAuthenticationFilter.shouldNotFilter()` como en `SecurityConfig` (mismo patrón que `/auth/context/**`).
+- Ver `docs/CAMBIO_PASSWORD.md`.
 
 ### Encriptación
 `BCryptPasswordEncoder` (bean en `BeansConfig`) para hashear y comparar contraseñas en registro, login y reset.
@@ -220,6 +230,7 @@ Pensados para que otros servicios del ecosistema (p. ej. Veterinary) consulten d
 | POST | `/auth/context/veterinary/{veterinaryId}` | Emite un token de contexto de clínica si el usuario es empleado activo. Body opcional `{refreshToken}` (revoca el contexto anterior) | **JWT requerido** |
 | POST | `/auth/context/user` | Vuelve al token normal (`ctx=USER`). Body opcional `{refreshToken}` (revoca el refresh de clínica) | **JWT requerido** |
 | POST | `/auth/logout` | Invalida el JWT actual (blacklist en Redis); si el body trae `{refreshToken}`, también lo revoca | Requiere `Authorization: Bearer` |
+| POST | `/auth/change-password` | Cambia la contraseña con sesión activa (pide la actual). Body `{currentPassword, newPassword}`. Revoca los demás refresh tokens y envía correo de confirmación | **JWT requerido** |
 
 ### `EmailVerificationController` — `/auth`
 | Método | Ruta | Descripción | Auth |
@@ -307,6 +318,9 @@ Pensados para que otros servicios del ecosistema (p. ej. Veterinary) consulten d
 | `VeterinarySuspendedException` | 403 (`code: VETERINARY_SUSPENDED`) |
 | `VeterinaryMembershipRevokedException` | 401 (`code: VETERINARY_MEMBERSHIP_REVOKED`) |
 | `VeterinaryServiceUnavailableException` | 503 |
+| `CurrentPasswordIncorrectException` | 401 (`code: CURRENT_PASSWORD_INCORRECT`) |
+| `PasswordNotSetException` | 400 (`code: PASSWORD_NOT_SET`) |
+| `TooManyPasswordAttemptsException` | 429 (`code: TOO_MANY_ATTEMPTS`) |
 
 ## Configuración (`application.yml` + `.env`)
 
