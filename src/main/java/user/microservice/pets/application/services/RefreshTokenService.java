@@ -115,6 +115,11 @@ public class RefreshTokenService {
         refreshTokenRepository.save(existing);
     }
 
+    /** Revoca TODOS los refresh tokens activos del usuario (cambio/reset de contraseña). */
+    public void revokeAllForUser(UUID userId) {
+        refreshTokenRepository.revokeAllActiveForUser(userId);
+    }
+
     private String generateRawToken() {
         byte[] randomBytes = new byte[32];
         new SecureRandom().nextBytes(randomBytes);

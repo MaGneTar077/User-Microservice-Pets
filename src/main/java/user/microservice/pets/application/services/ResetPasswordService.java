@@ -28,6 +28,7 @@ public class ResetPasswordService implements ResetPasswordUseCase {
     private final PasswordResetTokenRepositoryPort tokenRepository;
     private final EmailSenderPort emailService;
     private final PasswordEncoder passwordEncoder;
+    private final RefreshTokenService refreshTokenService;
 
     @Override
     @Transactional(noRollbackFor = {
@@ -72,6 +73,10 @@ public class ResetPasswordService implements ResetPasswordUseCase {
         userRepository.save(user);
 
         tokenRepository.deleteByEmail(user.getEmail());
+
+        // Un reset de password es evidencia de que la cuenta pudo estar comprometida:
+        // cualquier sesion/refresh token emitido antes deja de servir.
+        refreshTokenService.revokeAllForUser(user.getId());
 
         try {
             emailService.sendEmail(

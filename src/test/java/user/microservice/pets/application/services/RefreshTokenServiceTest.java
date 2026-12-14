@@ -245,4 +245,40 @@ class RefreshTokenServiceTest {
         assertThat(existing.getRevokedAt()).isNotNull();
         verify(refreshTokenRepository).save(existing);
     }
+
+    @Test
+    @DisplayName("revokeAllForUser() delegates to the repository's revokeAllActiveForUser")
+    void revokeAllForUserShouldDelegateToRepository() {
+        UUID userId = UUID.randomUUID();
+
+        service.revokeAllForUser(userId);
+
+        verify(refreshTokenRepository).revokeAllActiveForUser(userId);
+    }
+
+    @Test
+    @DisplayName("a refresh token issued before revokeAllForUser() is rejected afterwards (reset/change password)")
+    void oldRefreshTokenShouldBeRejectedAfterRevokeAllForUser() {
+        UUID userId = UUID.randomUUID();
+        RefreshToken oldToken = RefreshToken.builder()
+                .id(UUID.randomUUID())
+                .userId(userId)
+                .tokenHash("old-hash")
+                .context(TokenContext.USER)
+                .expiresAt(LocalDateTime.now().plusDays(10))
+                .createdAt(LocalDateTime.now())
+                .build();
+
+        service.revokeAllForUser(userId);
+        // Simula lo que revokeAllActiveForUser hace en BD: marca el token existente como revocado.
+        oldToken.setRevokedAt(LocalDateTime.now());
+
+        when(refreshTokenRepository.findByTokenHash(any())).thenReturn(Optional.of(oldToken));
+
+        assertThatThrownBy(() -> service.validate("raw-old-token"))
+                .isInstanceOf(InvalidTokenException.class);
+        // revokeAllForUser() + la deteccion de reuso en validate() llaman ambas al repositorio;
+        // es idempotente en BD, lo que importa es que el token viejo quede inutilizable.
+        verify(refreshTokenRepository, atLeastOnce()).revokeAllActiveForUser(userId);
+    }
 }

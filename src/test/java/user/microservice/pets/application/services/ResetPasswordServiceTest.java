@@ -25,6 +25,7 @@ class ResetPasswordServiceTest {
     private PasswordResetTokenRepositoryPort tokenRepository;
     private EmailSenderPort emailSender;
     private PasswordEncoder passwordEncoder;
+    private RefreshTokenService refreshTokenService;
     private ResetPasswordService service;
 
     @BeforeEach
@@ -33,12 +34,14 @@ class ResetPasswordServiceTest {
         tokenRepository = mock(PasswordResetTokenRepositoryPort.class);
         emailSender = mock(EmailSenderPort.class);
         passwordEncoder = mock(PasswordEncoder.class);
+        refreshTokenService = mock(RefreshTokenService.class);
 
         service = new ResetPasswordService(
                 userRepository,
                 tokenRepository,
                 emailSender,
-                passwordEncoder
+                passwordEncoder,
+                refreshTokenService
         );
     }
 
@@ -105,5 +108,7 @@ class ResetPasswordServiceTest {
                 eq("Tu contraseña de MyAnimaLog fue cambiada"),
                 anyString()
         );
+        // Un reset invalida todas las sesiones/refresh tokens emitidos antes.
+        verify(refreshTokenService).revokeAllForUser(user.getId());
     }
 }
