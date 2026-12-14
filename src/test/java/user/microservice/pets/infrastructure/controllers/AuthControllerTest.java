@@ -10,6 +10,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import user.microservice.pets.application.dto.ChangePasswordRequest;
 import user.microservice.pets.application.dto.LoginRequest;
 import user.microservice.pets.application.dto.LogoutRequest;
 import user.microservice.pets.application.dto.PreviousRefreshTokenRequest;
@@ -20,6 +21,7 @@ import user.microservice.pets.domain.enums.AuthProvider;
 import user.microservice.pets.domain.enums.PlatformRole;
 import user.microservice.pets.domain.enums.TokenContext;
 import user.microservice.pets.domain.exceptions.NotVeterinaryMemberException;
+import user.microservice.pets.domain.ports.in.ChangePasswordUseCase;
 import user.microservice.pets.domain.exceptions.VeterinaryMembershipRevokedException;
 import user.microservice.pets.domain.exceptions.VeterinaryRejectedException;
 import user.microservice.pets.domain.exceptions.VeterinaryServiceUnavailableException;
@@ -53,6 +55,9 @@ import static org.mockito.Mockito.when;
 class AuthControllerTest {
 
     @Mock
+    private ChangePasswordUseCase changePasswordUseCase;
+
+    @Mock
     private GoogleAuthUseCase googleAuthUseCase;
 
     @Mock
@@ -81,7 +86,7 @@ class AuthControllerTest {
     @BeforeEach
     void setUp() {
         authController = new AuthController(
-                googleAuthUseCase, jwtUtil, localAuthUseCase, logoutService,
+                changePasswordUseCase, googleAuthUseCase, jwtUtil, localAuthUseCase, logoutService,
                 publishAuthEventUseCase, refreshTokenService, userRepositoryPort, veterinaryMembershipPort);
     }
 
@@ -544,5 +549,21 @@ class AuthControllerTest {
 
         assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
         verify(refreshTokenService).revoke("some-refresh-token");
+    }
+
+    // ---- /auth/change-password ----
+
+    @Test
+    @DisplayName("change-password should delegate to the use case with the authenticated user's id")
+    void changePasswordShouldDelegateToUseCase() {
+        UUID userId = UUID.randomUUID();
+        Authentication authentication = authenticationFor(userId);
+        ChangePasswordRequest request = new ChangePasswordRequest("OldPass123!", "NewPass123!");
+
+        ResponseEntity<Map<String, String>> response = authController.changePassword(authentication, request);
+
+        assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
+        assertThat(response.getBody()).containsEntry("message", "Password changed successfully");
+        verify(changePasswordUseCase).execute(userId, "OldPass123!", "NewPass123!");
     }
 }

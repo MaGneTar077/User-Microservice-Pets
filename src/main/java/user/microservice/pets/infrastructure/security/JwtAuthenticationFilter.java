@@ -32,9 +32,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
 
-        // /auth/context/** SI requiere autenticacion (token de usuario valido), a diferencia
-        // del resto de /auth/** (login/refresh/logout son publicos o manejan su propio token).
-        if (path.startsWith("/auth/context/")) {
+        // /auth/context/** y /auth/change-password SI requieren autenticacion (token de usuario
+        // valido), a diferencia del resto de /auth/** (login/refresh/logout son publicos o
+        // manejan su propio token).
+        if (path.startsWith("/auth/context/") || path.equals("/auth/change-password")) {
             return false;
         }
 

@@ -26,9 +26,9 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
 
                 .authorizeHttpRequests(auth -> auth
-                        // Mas especifico primero: /auth/context/** SI exige autenticacion,
-                        // aunque caiga bajo el patron /auth/** que es publico mas abajo.
-                        .requestMatchers("/auth/context/**").authenticated()
+                        // Mas especifico primero: /auth/context/** y /auth/change-password SI
+                        // exigen autenticacion, aunque caigan bajo el patron /auth/** publico de abajo.
+                        .requestMatchers("/auth/context/**", "/auth/change-password").authenticated()
                         .requestMatchers(
                                 "/auth/**",
                                 "/user/register",

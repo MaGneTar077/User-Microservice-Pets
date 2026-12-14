@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import user.microservice.pets.application.dto.AuthEvent;
+import user.microservice.pets.application.dto.ChangePasswordRequest;
 import user.microservice.pets.application.dto.GoogleTokenRequest;
 import user.microservice.pets.application.dto.LoginRequest;
 import user.microservice.pets.application.dto.LogoutRequest;
@@ -24,6 +25,7 @@ import user.microservice.pets.domain.exceptions.VeterinarySuspendedException;
 import user.microservice.pets.domain.model.RefreshToken;
 import user.microservice.pets.domain.model.User;
 import user.microservice.pets.domain.model.VeterinaryMembership;
+import user.microservice.pets.domain.ports.in.ChangePasswordUseCase;
 import user.microservice.pets.domain.ports.in.GoogleAuthUseCase;
 import user.microservice.pets.domain.ports.in.LocalAuthUseCase;
 import user.microservice.pets.domain.ports.in.PublishAuthEventUseCase;
@@ -46,6 +48,7 @@ public class AuthController {
     private static final String VETERINARY_STATUS_REJECTED = "REJECTED";
     private static final String VETERINARY_STATUS_SUSPENDED = "SUSPENDED";
 
+    private final ChangePasswordUseCase changePasswordUseCase;
     private final GoogleAuthUseCase googleAuthUseCase;
     private final JwtUtil jwtUtil;
     private final LocalAuthUseCase localAuthUseCase;
@@ -131,6 +134,17 @@ public class AuthController {
         response.put("refreshToken", refreshToken);
         response.put("expiresIn", jwtUtil.getAccessTokenTtlSeconds());
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<Map<String, String>> changePassword(
+            Authentication authentication,
+            @Valid @RequestBody ChangePasswordRequest request) {
+
+        UUID userId = authenticatedUserId(authentication);
+        changePasswordUseCase.execute(userId, request.currentPassword(), request.newPassword());
+
+        return ResponseEntity.ok(Map.of("message", "Password changed successfully"));
     }
 
     @PostMapping("/logout")

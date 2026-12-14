@@ -198,6 +198,33 @@ public class GlobalExceptionHandler {
                 "status", 400));
     }
 
+    @ExceptionHandler(CurrentPasswordIncorrectException.class)
+    public ResponseEntity<Map<String, Object>> handleCurrentPasswordIncorrect(CurrentPasswordIncorrectException ex) {
+        log.warn("Change password denied: incorrect current password");
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
+                "error", ex.getMessage(),
+                "code", "CURRENT_PASSWORD_INCORRECT",
+                "status", 401));
+    }
+
+    @ExceptionHandler(PasswordNotSetException.class)
+    public ResponseEntity<Map<String, Object>> handlePasswordNotSet(PasswordNotSetException ex) {
+        log.warn("Change password denied: account has no local password");
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+                "error", ex.getMessage(),
+                "code", "PASSWORD_NOT_SET",
+                "status", 400));
+    }
+
+    @ExceptionHandler(TooManyPasswordAttemptsException.class)
+    public ResponseEntity<Map<String, Object>> handleTooManyPasswordAttempts(TooManyPasswordAttemptsException ex) {
+        log.warn("Change password denied: too many attempts");
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of(
+                "error", ex.getMessage(),
+                "code", "TOO_MANY_ATTEMPTS",
+                "status", 429));
+    }
+
     @ExceptionHandler(InvalidPhoneException.class)
     public ResponseEntity<Map<String, Object>> handleInvalidPhone(InvalidPhoneException ex) {
         log.warn("Invalid phone: {}", ex.getMessage());
